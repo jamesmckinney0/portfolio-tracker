@@ -175,6 +175,7 @@ header h1 {
 }
 
 .goal-summary .stat:last-child { border-bottom: none; }
+.goal-summary .stat-divider { border-top: 1px solid var(--border); margin: 4px 0; }
 .goal-summary .stat-label { color: var(--text2); }
 .goal-summary .stat-value { font-weight: 600; }
 .goal-summary .stat-value.positive { color: var(--accent2); }

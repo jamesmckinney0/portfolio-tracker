@@ -204,21 +204,37 @@ function normaliseReturns(returns, startDate) {
 
 // ── Goal calculation ──────────────────────────────────────────────────────────
 
+const ASSUMED_ANNUAL_RETURN = 0.07;
+
 function calcGoal(series) {
   if (!state.goal || !series.length) return null;
   const { targetValue, targetDate } = state.goal;
   const today = new Date().toISOString().slice(0, 10);
-  // Find the series point on or just before today (latest projected portfolio value)
   const todayPoints = series.filter(p => p.date <= today);
   const latest = todayPoints.length ? todayPoints[todayPoints.length - 1] : series[0];
   const current = latest.value;
-  const gap = targetValue - current;
   const monthsRemaining = Math.max(
     0.5,
     (new Date(targetDate) - new Date(today)) / (1000 * 60 * 60 * 24 * 30.44)
   );
-  const monthlyRequired = gap / monthsRemaining;
-  return { current, gap, monthsRemaining, monthlyRequired, targetValue, targetDate };
+
+  // Future value of current portfolio at 7% p.a.
+  const monthlyRate = Math.pow(1 + ASSUMED_ANNUAL_RETURN, 1 / 12) - 1;
+  const growthFactor = Math.pow(1 + monthlyRate, monthsRemaining);
+  const valueFromReturns = current * growthFactor;
+  const returnsContribution = valueFromReturns - current;
+
+  // Remaining gap after investment returns (future value of annuity formula)
+  const residualGap = targetValue - valueFromReturns;
+  // Monthly contribution needed so payments compound to residualGap
+  const monthlyContribution = residualGap <= 0
+    ? 0
+    : residualGap * monthlyRate / (growthFactor - 1);
+
+  return {
+    current, targetValue, targetDate, monthsRemaining,
+    valueFromReturns, returnsContribution, residualGap, monthlyContribution,
+  };
 }
 
 // ── Rendering ─────────────────────────────────────────────────────────────────
@@ -251,17 +267,22 @@ function renderGoalSummary(goalInfo) {
   const el = document.getElementById('goal-summary');
   if (!goalInfo) { el.classList.add('hidden'); return; }
 
-  const { current, gap, monthsRemaining, monthlyRequired, targetValue, targetDate } = goalInfo;
-  const onTrack = gap <= 0;
+  const { current, targetValue, targetDate, monthsRemaining,
+          valueFromReturns, returnsContribution, residualGap, monthlyContribution } = goalInfo;
+  const onTrack = residualGap <= 0;
 
   el.innerHTML = `
     <div class="stat"><span class="stat-label">Current value</span><span class="stat-value">${fmt(current)}</span></div>
     <div class="stat"><span class="stat-label">Target</span><span class="stat-value">${fmt(targetValue)} by ${fmtDate(targetDate)}</span></div>
-    <div class="stat"><span class="stat-label">Gap</span><span class="stat-value ${onTrack ? 'positive' : ''}">${fmt(gap)}</span></div>
     <div class="stat"><span class="stat-label">Months remaining</span><span class="stat-value">${monthsRemaining.toFixed(1)}</span></div>
-    <div class="stat"><span class="stat-label">Monthly change needed</span>
-      <span class="stat-value ${monthlyRequired > 0 ? 'negative' : 'positive'}">
-        ${monthlyRequired > 0 ? '+' : ''}${fmt(monthlyRequired)}
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-label">Value from returns (7% p.a.)</span><span class="stat-value positive">+${fmt(returnsContribution)}</span></div>
+    <div class="stat"><span class="stat-label">Projected value at target date</span><span class="stat-value">${fmt(valueFromReturns)}</span></div>
+    <div class="stat"><span class="stat-label">Remaining gap</span><span class="stat-value ${onTrack ? 'positive' : ''}">${fmt(residualGap)}</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-label">Monthly contributions needed</span>
+      <span class="stat-value ${onTrack ? 'positive' : 'negative'}">
+        ${onTrack ? 'None needed' : '+' + fmt(monthlyContribution)}
       </span>
     </div>
   `;
