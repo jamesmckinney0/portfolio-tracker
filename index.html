@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Portfolio Tracker</h1>
+      <p class="subtitle">90% Cash (4% p.a.) · 10% FTSE Developed World</p>
+    </header>
+
+    <div class="grid">
+      <!-- Calibration -->
+      <section class="card" id="calibration-section">
+        <h2>Calibration Points</h2>
+        <p class="hint">Add your actual portfolio value at known dates.</p>
+        <div class="input-row">
+          <input type="date" id="cal-date" />
+          <input type="number" id="cal-value" placeholder="Portfolio value (£)" min="0" step="0.01" />
+          <button id="add-cal-btn" class="btn-primary">Add</button>
+        </div>
+        <ul id="cal-list" class="entry-list"></ul>
+      </section>
+
+      <!-- Goal -->
+      <section class="card" id="goal-section">
+        <h2>Goal</h2>
+        <p class="hint">Set a target and see what monthly contribution you need.</p>
+        <div class="input-row">
+          <input type="number" id="goal-value" placeholder="Target value (£)" min="0" step="0.01" />
+          <input type="date" id="goal-date" />
+          <button id="set-goal-btn" class="btn-primary">Set Goal</button>
+        </div>
+        <div id="goal-summary" class="goal-summary hidden"></div>
+      </section>
+    </div>
+
+    <!-- Chart -->
+    <section class="card chart-card">
+      <div class="chart-header">
+        <h2>Portfolio Value</h2>
+        <div class="chart-controls">
+          <button class="btn-secondary" id="refresh-btn">↻ Refresh Data</button>
+          <button class="btn-secondary" id="share-btn">⎘ Share</button>
+        </div>
+      </div>
+      <div id="chart-status" class="status-msg hidden"></div>
+      <div class="chart-wrap">
+        <canvas id="portfolio-chart"></canvas>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
